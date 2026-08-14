@@ -1,8 +1,12 @@
+
 # Self-Healing DAG Orchestrator — Full Build Roadmap
 
 A lightweight, pip-installable DAG orchestrator with an AIOps layer for predictive failure detection and self-healing remediation. Positioned as "Airflow, but small, and it learns from its own failures."
 
 ---
+
+# Architectural diagram:
+<img width="1440" height="880" alt="image" src="https://github.com/user-attachments/assets/95211963-849f-4d3a-8d24-573608e5c733" />
 
 ## 1. Tech stack
 
