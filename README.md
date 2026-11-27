@@ -81,6 +81,20 @@ Suggestions are the default. Set `retry_safe=True` on a repeatable task to allow
 
 ## Step-by-step build plan
 
+### Future improvements for high-scale workloads
+
+In `0.1.0a2`, each call to `LocalRunner.run(dag)` executes one task at a time and keeps run state in memory. A task can already stream a large file or submit a database query. If it submits an external job, the task must wait for that job to finish before returning success. Running many independent tasks or prioritizing work across runs requires the scheduler and workers proposed below. RefFlow has no published throughput benchmark yet.
+
+Consider a retailer processing one orders file per store. Each store can validate its file and calculate a subtotal independently. The daily report must wait for every expected subtotal. The proposed execution model would give each store a separate output path for that run, queue only tasks whose inputs are ready, and let available workers claim them. An interrupted run could then resume from the missing subtotals.
+
+| Implementation order | Proposed feature | How to verify it |
+| --- | --- | --- |
+| 1 | **Durable runs and outputs.** Record attempts in SQLite and commit a reference to each completed output. Key outputs by run and task so concurrent reports cannot overwrite each other. | Interrupt a daily run, restart it, and check that the final report uses each store's completed subtotal exactly once. |
+| 2 | **Bounded parallelism and priority.** Schedule ready tasks across runs. Limit worker slots globally and by resource, age waiting tasks, and pause new submissions when the queue is full. | Submit an urgent report during a backfill. Check that it gets the next eligible slot, the backfill still advances, and neither exceeds the database connection budget. |
+| 3 | **Distributed workers.** Add a shared transactional store, renewable task leases, and versioned task entry points that workers can load. Put large outputs in object storage and pass references through the queue. | Stop a worker mid-task. Verify that a replacement can retry repeatable work and that a late result from the original worker cannot replace the accepted output. |
+| 4 | **Operational visibility.** Expose queue depth, oldest waiting task, worker utilization, and per-attempt logs. Use the load tests in step 9 to publish throughput and wait times for each workload. | Compare a wide graph with a long dependency chain as workers are added. Measure which workload benefits and where throughput stops improving. |
+| 5 | **Bounded AI recovery.** Move diagnosis to a separate queue with provider rate limits and per-run budgets. Group repeated failures by task revision and error signature for operator review. | Simulate a provider outage across many failed tasks. Check that healthy branches keep moving, model calls stay within budget, and operators can inspect the original failures. |
+
 ### 1. Make the public API importable
 
 Create pyproject.toml and a src/refflow package. Start with DAG, Task, LocalRunner, and RunResult, and expose the author-facing names from refflow. Keep graph construction free of task execution. Give the CLI a console entry point that calls the same engine as the library. Define supported Python versions and operating systems before setting up CI.
