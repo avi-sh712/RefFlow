@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "refflow"
-version = "0.1.0.dev0"
+version = "0.1.0a2"
 description = "Define and run local task graphs in Python"
 readme = "README.md"
 requires-python = ">=3.11"
+
+[project.urls]
+Repository = "https://github.com/avi-sh712/RefFlow"
 
 [tool.setuptools.packages.find]
 where = ["src"]
